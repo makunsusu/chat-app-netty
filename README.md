@@ -2,6 +2,8 @@
 
 一个功能完整的 Web 群聊应用，使用 Netty 处理高并发连接，Spring Boot 提供 REST API 和 WebSocket 服务，H2 内嵌数据库持久化消息。
 
+![项目截图](demo/demo01.png)
+
 ## 功能特性
 
 - **实时群聊** - 基于 WebSocket 的低延迟消息推送
