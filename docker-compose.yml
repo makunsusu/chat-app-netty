@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  chat-app:
+    build: .
+    container_name: chat-app-netty
+    ports:
+      - "8080:8080"
+      - "8888:8888"
+    volumes:
+      - chat-data:/app
+    environment:
+      - JAVA_OPTS=-Xmx512m -Xms256m
+    restart: unless-stopped
+
+volumes:
+  chat-data:

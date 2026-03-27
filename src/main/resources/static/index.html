@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>index.js - my-project - Visual Studio Code</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.35/dist/codicon.css">
+</head>
+<body>
+    <!-- 登录/注册弹窗 -->
+    <div id="loginPanel" class="login-overlay">
+        <div class="login-modal">
+            <div class="login-header">
+                <i class="codicon codicon-account"></i>
+                <h1 id="authTitle">GitHub 账户登录</h1>
+                <p class="subtitle" id="authSubtitle">登录以同步设置和扩展</p>
+            </div>
+            <div class="login-body">
+                <!-- 登录表单 -->
+                <div id="loginForm">
+                    <div class="input-group">
+                        <label for="usernameInput">用户名</label>
+                        <input type="text" id="usernameInput" placeholder="输入用户名..." maxlength="20" autocomplete="off">
+                    </div>
+                    <div class="input-group">
+                        <label for="passwordInput">密码</label>
+                        <input type="password" id="passwordInput" placeholder="输入密码..." maxlength="50" autocomplete="off">
+                    </div>
+                    <p id="loginError" class="error-message"></p>
+                    <button id="loginBtn" onclick="login()" class="vscode-btn primary">
+                        <i class="codicon codicon-github"></i>
+                        登录
+                    </button>
+                    <div class="auth-switch">没有账户？ <a href="javascript:void(0)" onclick="showRegister()">注册</a></div>
+                </div>
+                <!-- 注册表单 -->
+                <div id="registerForm" style="display:none">
+                    <div class="input-group">
+                        <label for="regUsername">用户名</label>
+                        <input type="text" id="regUsername" placeholder="设置用户名..." maxlength="20" autocomplete="off">
+                    </div>
+                    <div class="input-group">
+                        <label for="regPassword">密码</label>
+                        <input type="password" id="regPassword" placeholder="设置密码..." maxlength="50" autocomplete="off">
+                    </div>
+                    <div class="input-group">
+                        <label for="regPassword2">确认密码</label>
+                        <input type="password" id="regPassword2" placeholder="再次输入密码..." maxlength="50" autocomplete="off">
+                    </div>
+                    <p id="registerError" class="error-message"></p>
+                    <button id="registerBtn" onclick="register()" class="vscode-btn primary">
+                        <i class="codicon codicon-add"></i>
+                        注册
+                    </button>
+                    <div class="auth-switch">已有账户？ <a href="javascript:void(0)" onclick="showLogin()">登录</a></div>
+                </div>
+            </div>
+            <div class="login-footer">
+                <span class="version">Authentication Service v2.0.0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- VS Code 主界面 (伪装成正常编码界面) -->
+    <div id="chatPanel" class="vscode-container" style="display: none;">
+        <!-- 标题栏 -->
+        <div class="titlebar">
+            <div class="titlebar-left">
+                <div class="titlebar-icon">
+                    <svg width="16" height="16" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <mask id="a" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><path d="M181.5 2.2L98 56l-54-41.3-32 15v196.6l32 15 54-41.3 83.5 53.8L256 229V27L181.5 2.2z" fill="#fff"/></mask>
+                        <g mask="url(#a)"><path d="M246 28l-86.4-26L78 94.6 23 56.2l-23 14v115.6l23 14 55-38.4 81.6 92.6L246 228V28z" fill="#007ACC"/><path d="M180 235.5L78 141.2V114.8l102-94.3L246 66v124l-66 45.5z" fill="#1F9CF0"/><path d="M180 235.5L78 141.2V114.8l102-94.3v215z" fill="#1F9CF0" fill-opacity=".5"/><path d="M180 20.5L78 114.8v26.4l102 94.3V20.5z" fill="#fff" fill-opacity=".25"/></g>
+                    </svg>
+                </div>
+                <div class="titlebar-menus">
+                    <div class="menu-item-wrapper">
+                        <span class="menu-item" onclick="toggleFileMenu(event)">File</span>
+                        <div id="fileMenu" class="dropdown-menu" style="display: none;">
+                            <div class="dropdown-item" onclick="openFileDialog()">
+                                <i class="codicon codicon-folder-opened"></i>
+                                <span>打开文件...</span>
+                                <span class="shortcut">Ctrl+O</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="menu-item">Edit</span>
+                    <span class="menu-item">Selection</span>
+                    <span class="menu-item">View</span>
+                    <span class="menu-item">Go</span>
+                    <span class="menu-item">Run</span>
+                    <span class="menu-item">Terminal</span>
+                    <span class="menu-item">Help</span>
+                </div>
+            </div>
+            <div class="titlebar-center">
+                <span class="title-text">index.js - my-project - Visual Studio Code</span>
+            </div>
+            <div class="titlebar-right">
+                <div class="window-controls">
+                    <button class="window-btn minimize"><i class="codicon codicon-chrome-minimize"></i></button>
+                    <button class="window-btn maximize"><i class="codicon codicon-chrome-maximize"></i></button>
+                    <button class="window-btn close"><i class="codicon codicon-chrome-close"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主体内容 -->
+        <div class="main-content">
+            <!-- 活动栏 -->
+            <div class="activity-bar">
+                <div class="activity-item active" title="Explorer" onclick="switchActivityTab('explorer')">
+                    <i class="codicon codicon-files"></i>
+                </div>
+                <div class="activity-item" title="Search" onclick="switchActivityTab('search')">
+                    <i class="codicon codicon-search"></i>
+                </div>
+                <div class="activity-item" title="Source Control" onclick="switchActivityTab('scm')">
+                    <i class="codicon codicon-source-control"></i>
+                    <span class="scm-badge">3</span>
+                </div>
+                <div class="activity-item" title="Run and Debug" onclick="switchActivityTab('debug')">
+                    <i class="codicon codicon-debug-alt"></i>
+                </div>
+                <div class="activity-item" title="Extensions" onclick="switchActivityTab('extensions')">
+                    <i class="codicon codicon-extensions"></i>
+                </div>
+                <div class="activity-spacer"></div>
+                <!-- 隐蔽的聊天入口 - 伪装成 Copilot -->
+                <div class="activity-item chat-trigger" id="chatTrigger" onclick="toggleChatPanel()" title="GitHub Copilot">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9v-2h2v2zm4 0h-2v-2h2v2zm2.54-6.12l-.74 1.48C16.43 11.89 15.86 12 15.25 12h-6.5c-.61 0-1.18-.11-1.55-.64l-.74-1.48A3.99 3.99 0 018 6h8a3.99 3.99 0 011.54 3.88z"/></svg>
+                    <span class="unread-badge" id="unreadBadge" style="display: none;">0</span>
+                </div>
+                <div class="activity-item" title="Sign Out" onclick="logout()">
+                    <i class="codicon codicon-sign-out"></i>
+                </div>
+                <div class="activity-item" title="Settings">
+                    <i class="codicon codicon-settings-gear"></i>
+                </div>
+            </div>
+
+            <!-- 侧边栏 -->
+            <div class="sidebar" id="sidebar">
+                <!-- Explorer 面板 -->
+                <div class="sidebar-panel" id="panel-explorer">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">EXPLORER</span>
+                        <div class="sidebar-actions">
+                            <i class="codicon codicon-new-file" title="New File"></i>
+                            <i class="codicon codicon-new-folder" title="New Folder"></i>
+                            <i class="codicon codicon-refresh" title="Refresh"></i>
+                            <i class="codicon codicon-collapse-all" title="Collapse All"></i>
+                        </div>
+                    </div>
+                    <div class="sidebar-content">
+                        <div class="folder-section">
+                            <div class="folder-header">
+                                <i class="codicon codicon-chevron-down"></i>
+                                <span>MY-PROJECT</span>
+                            </div>
+                            <div class="file-tree" id="fileTree">
+                                <div class="tree-item folder" onclick="toggleFolder(this)">
+                                    <i class="codicon codicon-chevron-down"></i>
+                                    <i class="codicon codicon-folder-opened folder-icon"></i>
+                                    <span>src</span>
+                                </div>
+                                <div class="tree-children open">
+                                    <div class="tree-item folder indent-1" onclick="toggleFolder(this)">
+                                        <i class="codicon codicon-chevron-down"></i>
+                                        <i class="codicon codicon-folder-opened folder-icon"></i>
+                                        <span>components</span>
+                                    </div>
+                                    <div class="tree-children open">
+                                        <div class="tree-item file indent-2" onclick="openMockFile('ChatRoom.java')">
+                                            <i class="codicon codicon-file java-icon"></i>
+                                            <span>ChatRoom.java</span>
+                                        </div>
+                                        <div class="tree-item file indent-2" onclick="openMockFile('MessageHandler.java')">
+                                            <i class="codicon codicon-file java-icon"></i>
+                                            <span>MessageHandler.java</span>
+                                        </div>
+                                    </div>
+                                    <div class="tree-item folder indent-1" onclick="toggleFolder(this)">
+                                        <i class="codicon codicon-chevron-right"></i>
+                                        <i class="codicon codicon-folder folder-icon"></i>
+                                        <span>config</span>
+                                    </div>
+                                    <div class="tree-children">
+                                        <div class="tree-item file indent-2" onclick="openMockFile('WebSocketConfig.java')">
+                                            <i class="codicon codicon-file java-icon"></i>
+                                            <span>WebSocketConfig.java</span>
+                                        </div>
+                                        <div class="tree-item file indent-2" onclick="openMockFile('application.properties')">
+                                            <i class="codicon codicon-file yml-icon"></i>
+                                            <span>application.properties</span>
+                                        </div>
+                                    </div>
+                                    <div class="tree-item file indent-1 active" onclick="openMockFile('index.js')">
+                                        <i class="codicon codicon-file js-icon"></i>
+                                        <span>index.js</span>
+                                    </div>
+                                    <div class="tree-item file indent-1" onclick="openMockFile('app.js')">
+                                        <i class="codicon codicon-file js-icon"></i>
+                                        <span>app.js</span>
+                                    </div>
+                                    <div class="tree-item file indent-1" onclick="openMockFile('styles.css')">
+                                        <i class="codicon codicon-file css-icon"></i>
+                                        <span>styles.css</span>
+                                    </div>
+                                </div>
+                                <div class="tree-item folder" onclick="toggleFolder(this)">
+                                    <i class="codicon codicon-chevron-right"></i>
+                                    <i class="codicon codicon-folder folder-icon"></i>
+                                    <span>test</span>
+                                </div>
+                                <div class="tree-children">
+                                    <div class="tree-item file indent-1" onclick="openMockFile('ChatTest.java')">
+                                        <i class="codicon codicon-file java-icon"></i>
+                                        <span>ChatTest.java</span>
+                                    </div>
+                                </div>
+                                <div class="tree-item file" onclick="openMockFile('package.json')">
+                                    <i class="codicon codicon-file json-icon"></i>
+                                    <span>package.json</span>
+                                </div>
+                                <div class="tree-item file" onclick="openMockFile('README.md')">
+                                    <i class="codicon codicon-file md-icon"></i>
+                                    <span>README.md</span>
+                                </div>
+                                <div class="tree-item file" onclick="openMockFile('pom.xml')">
+                                    <i class="codicon codicon-file html-icon"></i>
+                                    <span>pom.xml</span>
+                                </div>
+                                <div class="tree-item file" onclick="openMockFile('.gitignore')">
+                                    <i class="codicon codicon-file"></i>
+                                    <span>.gitignore</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="folder-section">
+                            <div class="folder-header" onclick="this.classList.toggle('collapsed'); this.nextElementSibling.classList.toggle('open')">
+                                <i class="codicon codicon-chevron-down"></i>
+                                <span>OUTLINE</span>
+                            </div>
+                            <div class="outline-content open">
+                                <div class="outline-item"><i class="codicon codicon-symbol-class"></i> ChatApplication</div>
+                                <div class="outline-item indent-1"><i class="codicon codicon-symbol-method"></i> main()</div>
+                                <div class="outline-item indent-1"><i class="codicon codicon-symbol-method"></i> onStart()</div>
+                                <div class="outline-item"><i class="codicon codicon-symbol-class"></i> WebSocketServer</div>
+                                <div class="outline-item indent-1"><i class="codicon codicon-symbol-method"></i> start()</div>
+                                <div class="outline-item indent-1"><i class="codicon codicon-symbol-method"></i> stop()</div>
+                                <div class="outline-item indent-1"><i class="codicon codicon-symbol-field"></i> port</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search 面板 -->
+                <div class="sidebar-panel" id="panel-search" style="display:none">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">SEARCH</span>
+                    </div>
+                    <div class="sidebar-content">
+                        <div class="search-widget">
+                            <div class="search-input-row">
+                                <input type="text" id="searchInput" class="search-field" placeholder="Search" oninput="doMockSearch(this.value)">
+                                <div class="search-options">
+                                    <i class="codicon codicon-case-sensitive" title="Match Case"></i>
+                                    <i class="codicon codicon-whole-word" title="Match Whole Word"></i>
+                                    <i class="codicon codicon-regex" title="Use Regular Expression"></i>
+                                </div>
+                            </div>
+                            <div class="search-input-row">
+                                <input type="text" class="search-field" placeholder="files to include">
+                            </div>
+                            <div class="search-input-row">
+                                <input type="text" class="search-field" placeholder="files to exclude">
+                            </div>
+                        </div>
+                        <div class="search-results" id="searchResults">
+                            <div class="search-hint">Type to search across all project files</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Source Control 面板 -->
+                <div class="sidebar-panel" id="panel-scm" style="display:none">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">SOURCE CONTROL</span>
+                        <div class="sidebar-actions">
+                            <i class="codicon codicon-check" title="Commit"></i>
+                            <i class="codicon codicon-refresh" title="Refresh"></i>
+                            <i class="codicon codicon-ellipsis" title="More"></i>
+                        </div>
+                    </div>
+                    <div class="sidebar-content">
+                        <div class="scm-input-wrapper">
+                            <input type="text" class="search-field" placeholder="Message (Ctrl+Enter to commit)">
+                        </div>
+                        <div class="scm-section">
+                            <div class="scm-section-header">
+                                <i class="codicon codicon-chevron-down"></i>
+                                <span>Staged Changes</span>
+                                <span class="scm-count">1</span>
+                            </div>
+                            <div class="scm-file-list">
+                                <div class="scm-file">
+                                    <i class="codicon codicon-file js-icon"></i>
+                                    <span class="scm-filename">app.js</span>
+                                    <span class="scm-path">src</span>
+                                    <span class="scm-status scm-modified">M</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="scm-section">
+                            <div class="scm-section-header">
+                                <i class="codicon codicon-chevron-down"></i>
+                                <span>Changes</span>
+                                <span class="scm-count">2</span>
+                            </div>
+                            <div class="scm-file-list">
+                                <div class="scm-file">
+                                    <i class="codicon codicon-file css-icon"></i>
+                                    <span class="scm-filename">styles.css</span>
+                                    <span class="scm-path">src</span>
+                                    <span class="scm-status scm-modified">M</span>
+                                </div>
+                                <div class="scm-file">
+                                    <i class="codicon codicon-file java-icon"></i>
+                                    <span class="scm-filename">ChatRoom.java</span>
+                                    <span class="scm-path">src/components</span>
+                                    <span class="scm-status scm-added">A</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="scm-graph-section">
+                            <div class="scm-section-header">
+                                <i class="codicon codicon-chevron-down"></i>
+                                <span>Commits</span>
+                            </div>
+                            <div class="scm-commits">
+                                <div class="scm-commit"><i class="codicon codicon-git-commit"></i> <span class="scm-commit-msg">feat: add WebSocket chat support</span> <span class="scm-commit-time">2h ago</span></div>
+                                <div class="scm-commit"><i class="codicon codicon-git-commit"></i> <span class="scm-commit-msg">fix: message encoding issue</span> <span class="scm-commit-time">5h ago</span></div>
+                                <div class="scm-commit"><i class="codicon codicon-git-commit"></i> <span class="scm-commit-msg">refactor: extract config module</span> <span class="scm-commit-time">1d ago</span></div>
+                                <div class="scm-commit"><i class="codicon codicon-git-commit"></i> <span class="scm-commit-msg">init: project scaffold with Netty</span> <span class="scm-commit-time">3d ago</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Debug 面板 -->
+                <div class="sidebar-panel" id="panel-debug" style="display:none">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">RUN AND DEBUG</span>
+                    </div>
+                    <div class="sidebar-content">
+                        <div class="debug-launch">
+                            <select class="debug-config-select">
+                                <option>Launch ChatApplication</option>
+                                <option>Debug WebSocket Server</option>
+                                <option>Run All Tests</option>
+                            </select>
+                            <button class="debug-start-btn" onclick="startMockDebug()"><i class="codicon codicon-debug-start"></i></button>
+                        </div>
+                        <div class="debug-section">
+                            <div class="scm-section-header"><i class="codicon codicon-chevron-down"></i> <span>VARIABLES</span></div>
+                            <div class="debug-vars" id="debugVars">
+                                <div class="debug-var"><span class="debug-var-name">port</span> <span class="debug-var-value">8888</span></div>
+                                <div class="debug-var"><span class="debug-var-name">host</span> <span class="debug-var-value">"0.0.0.0"</span></div>
+                                <div class="debug-var"><span class="debug-var-name">onlineUsers</span> <span class="debug-var-value">0</span></div>
+                                <div class="debug-var"><span class="debug-var-name">isRunning</span> <span class="debug-var-value">false</span></div>
+                            </div>
+                        </div>
+                        <div class="debug-section">
+                            <div class="scm-section-header"><i class="codicon codicon-chevron-down"></i> <span>WATCH</span></div>
+                            <div class="debug-watch-empty">Click + to add expression</div>
+                        </div>
+                        <div class="debug-section">
+                            <div class="scm-section-header"><i class="codicon codicon-chevron-down"></i> <span>CALL STACK</span></div>
+                            <div class="debug-callstack-empty">Not paused</div>
+                        </div>
+                        <div class="debug-section">
+                            <div class="scm-section-header"><i class="codicon codicon-chevron-down"></i> <span>BREAKPOINTS</span></div>
+                            <div class="debug-breakpoints">
+                                <div class="debug-bp"><input type="checkbox" checked><span>ChatRoom.java:42</span></div>
+                                <div class="debug-bp"><input type="checkbox" checked><span>MessageHandler.java:18</span></div>
+                                <div class="debug-bp"><input type="checkbox"><span>WebSocketConfig.java:25</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Extensions 面板 -->
+                <div class="sidebar-panel" id="panel-extensions" style="display:none">
+                    <div class="sidebar-header">
+                        <span class="sidebar-title">EXTENSIONS</span>
+                    </div>
+                    <div class="sidebar-content">
+                        <div class="search-widget">
+                            <div class="search-input-row">
+                                <input type="text" class="search-field" placeholder="Search Extensions in Marketplace">
+                            </div>
+                        </div>
+                        <div class="ext-section-title">INSTALLED</div>
+                        <div class="ext-list">
+                            <div class="ext-item">
+                                <div class="ext-icon" style="background:#007acc">Es</div>
+                                <div class="ext-info">
+                                    <div class="ext-name">ESLint</div>
+                                    <div class="ext-desc">Integrates ESLint JavaScript into VS Code</div>
+                                    <div class="ext-meta"><span class="ext-author">Microsoft</span> <span class="ext-downloads"><i class="codicon codicon-cloud-download"></i> 32.5M</span></div>
+                                </div>
+                            </div>
+                            <div class="ext-item">
+                                <div class="ext-icon" style="background:#e44d27">Pr</div>
+                                <div class="ext-info">
+                                    <div class="ext-name">Prettier</div>
+                                    <div class="ext-desc">Code formatter using prettier</div>
+                                    <div class="ext-meta"><span class="ext-author">Prettier</span> <span class="ext-downloads"><i class="codicon codicon-cloud-download"></i> 41.2M</span></div>
+                                </div>
+                            </div>
+                            <div class="ext-item">
+                                <div class="ext-icon" style="background:#689f63">Sp</div>
+                                <div class="ext-info">
+                                    <div class="ext-name">Spring Boot Extension Pack</div>
+                                    <div class="ext-desc">Spring Boot support for Java</div>
+                                    <div class="ext-meta"><span class="ext-author">VMware</span> <span class="ext-downloads"><i class="codicon codicon-cloud-download"></i> 8.1M</span></div>
+                                </div>
+                            </div>
+                            <div class="ext-item">
+                                <div class="ext-icon" style="background:#b8860b">Ja</div>
+                                <div class="ext-info">
+                                    <div class="ext-name">Language Support for Java</div>
+                                    <div class="ext-desc">Java Linting, IntelliSense, formatting</div>
+                                    <div class="ext-meta"><span class="ext-author">Red Hat</span> <span class="ext-downloads"><i class="codicon codicon-cloud-download"></i> 19.3M</span></div>
+                                </div>
+                            </div>
+                            <div class="ext-item">
+                                <div class="ext-icon" style="background:#6a0dad">Gi</div>
+                                <div class="ext-info">
+                                    <div class="ext-name">GitLens</div>
+                                    <div class="ext-desc">Supercharge Git capabilities</div>
+                                    <div class="ext-meta"><span class="ext-author">GitKraken</span> <span class="ext-downloads"><i class="codicon codicon-cloud-download"></i> 27.8M</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ext-section-title">RECOMMENDED</div>
+                        <div class="ext-list">
+                            <div class="ext-item">
+                                <div class="ext-icon" style="background:#1a1a2e">Co</div>
+                                <div class="ext-info">
+                                    <div class="ext-name">GitHub Copilot</div>
+                                    <div class="ext-desc">Your AI pair programmer</div>
+                                    <div class="ext-meta"><span class="ext-author">GitHub</span> <button class="ext-install-btn">Install</button></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 编辑器区域 - 模拟代码 -->
+            <div class="editor-area">
+                <!-- 标签栏 -->
+                <div class="tabs-bar" id="editorTabsBar">
+                    <div class="tab active" data-tab="default-index" onclick="switchEditorTab('default-index')">
+                        <i class="codicon codicon-file js-icon tab-icon"></i>
+                        <span class="tab-title">index.js</span>
+                        <span class="tab-close" onclick="event.stopPropagation()"><i class="codicon codicon-close"></i></span>
+                    </div>
+                    <!-- 动态文件标签页将在这里添加 -->
+                    <div class="tabs-actions">
+                        <button class="tab-action" title="打开文件" onclick="openFileDialog()"><i class="codicon codicon-add"></i></button>
+                        <button class="tab-action" title="Split Editor"><i class="codicon codicon-split-horizontal"></i></button>
+                        <button class="tab-action" title="More"><i class="codicon codicon-ellipsis"></i></button>
+                    </div>
+                </div>
+
+                <!-- 面包屑 -->
+                <div class="breadcrumb" id="editorBreadcrumb">
+                    <span class="breadcrumb-item"><i class="codicon codicon-folder"></i> my-project</span>
+                    <span class="breadcrumb-separator"><i class="codicon codicon-chevron-right"></i></span>
+                    <span class="breadcrumb-item"><i class="codicon codicon-folder"></i> src</span>
+                    <span class="breadcrumb-separator"><i class="codicon codicon-chevron-right"></i></span>
+                    <span class="breadcrumb-item active" id="breadcrumbFileName">index.js</span>
+                </div>
+
+                <!-- 代码编辑器容器 -->
+                <div class="editor-content-container">
+                    <!-- 默认 index.js 内容 -->
+                    <div class="code-editor" id="editor-default-index" data-editor="default-index">
+                    <div class="line-numbers">
+                        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        <span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+                        <span>11</span><span>12</span><span>13</span><span>14</span><span>15</span>
+                        <span>16</span><span>17</span><span>18</span><span>19</span><span>20</span>
+                        <span>21</span><span>22</span><span>23</span><span>24</span><span>25</span>
+                        <span>26</span><span>27</span><span>28</span><span>29</span><span>30</span>
+                        <span>31</span><span>32</span><span>33</span><span>34</span><span>35</span>
+                        <span>36</span><span>37</span><span>38</span><span>39</span><span>40</span>
+                    </div>
+                    <div class="code-content">
+                        <pre><code><span class="comment">/**
+ * Main Application Entry Point
+ * @author Developer
+ * @version 1.0.0
+ */</span>
+
+<span class="keyword">import</span> <span class="variable">React</span> <span class="keyword">from</span> <span class="string">'react'</span>;
+<span class="keyword">import</span> <span class="variable">ReactDOM</span> <span class="keyword">from</span> <span class="string">'react-dom/client'</span>;
+<span class="keyword">import</span> <span class="variable">App</span> <span class="keyword">from</span> <span class="string">'./App'</span>;
+<span class="keyword">import</span> <span class="string">'./styles.css'</span>;
+
+<span class="comment">// Initialize the application</span>
+<span class="keyword">const</span> <span class="variable">root</span> = <span class="variable">ReactDOM</span>.<span class="function">createRoot</span>(
+    <span class="variable">document</span>.<span class="function">getElementById</span>(<span class="string">'root'</span>)
+);
+
+<span class="comment">// Application configuration</span>
+<span class="keyword">const</span> <span class="variable">config</span> = {
+    <span class="property">apiUrl</span>: <span class="variable">process</span>.<span class="property">env</span>.<span class="property">REACT_APP_API_URL</span>,
+    <span class="property">debug</span>: <span class="variable">process</span>.<span class="property">env</span>.<span class="property">NODE_ENV</span> === <span class="string">'development'</span>,
+    <span class="property">version</span>: <span class="string">'1.0.0'</span>
+};
+
+<span class="comment">// Render the main component</span>
+<span class="variable">root</span>.<span class="function">render</span>(
+    &lt;<span class="component">React.StrictMode</span>&gt;
+        &lt;<span class="component">App</span> <span class="property">config</span>={<span class="variable">config</span>} /&gt;
+    &lt;/<span class="component">React.StrictMode</span>&gt;
+);
+
+<span class="comment">// Hot Module Replacement</span>
+<span class="keyword">if</span> (<span class="variable">module</span>.<span class="property">hot</span>) {
+    <span class="variable">module</span>.<span class="property">hot</span>.<span class="function">accept</span>(<span class="string">'./App'</span>, () => {
+        <span class="variable">root</span>.<span class="function">render</span>(&lt;<span class="component">App</span> /&gt;);
+    });
+}
+
+<span class="keyword">export</span> <span class="keyword">default</span> <span class="variable">config</span>;</code></pre>
+                    </div>
+                    </div>
+                    <!-- 打开的文件编辑器将在这里动态添加 -->
+                    <div id="fileEditorsContainer"></div>
+                </div>
+
+                <!-- 底部面板 - 终端 -->
+                <div class="bottom-panel" id="bottomPanel">
+                    <div class="bottom-panel-resize" id="bottomPanelResize"></div>
+                    <div class="panel-tabs">
+                        <div class="panel-tab" onclick="switchBottomTab('problems', this)">PROBLEMS <span class="problems-count">0</span></div>
+                        <div class="panel-tab" onclick="switchBottomTab('output', this)">OUTPUT</div>
+                        <div class="panel-tab" onclick="switchBottomTab('debugconsole', this)">DEBUG CONSOLE</div>
+                        <div class="panel-tab active" onclick="switchBottomTab('terminal', this)">TERMINAL</div>
+                    </div>
+                    <div class="bottom-panel-content" id="bottomPanelContent">
+                        <div class="panel-view" id="view-problems" style="display:none">
+                            <div class="terminal-content">
+                                <div class="terminal-line"><span class="terminal-success">No problems have been detected in the workspace.</span></div>
+                            </div>
+                        </div>
+                        <div class="panel-view" id="view-output" style="display:none">
+                            <div class="terminal-content">
+                                <div class="terminal-line"><span class="terminal-info">[2026-03-26 13:54:15] Spring Boot started on port 8080</span></div>
+                                <div class="terminal-line"><span class="terminal-info">[2026-03-26 13:54:16] H2 console available at /h2-console</span></div>
+                                <div class="terminal-line"><span class="terminal-success">[2026-03-26 13:54:17] WebSocket server started on port 8888</span></div>
+                                <div class="terminal-line"><span class="terminal-info">[2026-03-26 13:54:17] Application ready in 2.67 seconds</span></div>
+                            </div>
+                        </div>
+                        <div class="panel-view" id="view-debugconsole" style="display:none">
+                            <div class="terminal-content">
+                                <div class="terminal-line" style="color:#888">Debug console is available when a debug session is active.</div>
+                            </div>
+                        </div>
+                        <div class="panel-view" id="view-terminal">
+                            <div class="terminal-content" id="terminalContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 聊天侧边面板 - 伪装成 Copilot Chat -->
+            <div id="chatBox" class="copilot-panel" style="display: none;">
+                <div class="copilot-resize-handle" id="copilotResizeHandle"></div>
+                <div class="copilot-header" id="chatPopupHeader">
+                    <div class="copilot-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="opacity:.7"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9v-2h2v2zm4 0h-2v-2h2v2zm2.54-6.12l-.74 1.48C16.43 11.89 15.86 12 15.25 12h-6.5c-.61 0-1.18-.11-1.55-.64l-.74-1.48A3.99 3.99 0 018 6h8a3.99 3.99 0 011.54 3.88z"/></svg>
+                        <span class="copilot-title">Copilot</span>
+                        <span class="copilot-online-dot" id="onlineIndicator"></span>
+                        <span class="copilot-online-count" id="onlineCount">0</span>
+                    </div>
+                    <div class="copilot-header-actions">
+                        <button class="copilot-btn reconnect-btn" id="reconnectBtn" onclick="manualReconnect()" title="Reconnect" style="display:none;">
+                            <i class="codicon codicon-debug-restart"></i>
+                        </button>
+                        <button class="copilot-btn" onclick="loadHistory()" title="History">
+                            <i class="codicon codicon-history"></i>
+                        </button>
+                        <button class="copilot-btn" onclick="closeChatPanel()" title="Close Panel">
+                            <i class="codicon codicon-close"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="copilot-users" id="copilotUsers">
+                    <span class="users-list-inline" id="usersListInline"></span>
+                </div>
+                <div class="copilot-body">
+                    <div id="messagesContainer" class="copilot-messages"></div>
+                </div>
+                <div class="copilot-footer">
+                    <div class="copilot-input-box">
+                        <textarea id="messageInput" placeholder="Ask Copilot a question or type / for commands..." rows="1"></textarea>
+                        <div class="copilot-input-bar">
+                            <div class="copilot-input-left">
+                                <button class="copilot-action-btn" onclick="showEmojiPanel()" title="Emoji"><i class="codicon codicon-smiley"></i></button>
+                                <button class="copilot-action-btn" onclick="showImageUpload()" title="Attach Image"><i class="codicon codicon-file-media"></i></button>
+                            </div>
+                            <button class="copilot-send-btn" onclick="sendMessage()" title="Send (Enter)">
+                                <i class="codicon codicon-send"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 状态栏 -->
+        <div class="statusbar">
+            <div class="statusbar-left">
+                <div class="status-item clickable">
+                    <i class="codicon codicon-source-control"></i>
+                    <span>main*</span>
+                </div>
+                <div class="status-item">
+                    <i class="codicon codicon-sync"></i>
+                </div>
+                <div class="status-item">
+                    <i class="codicon codicon-error"></i>
+                    <span>0</span>
+                    <i class="codicon codicon-warning"></i>
+                    <span>0</span>
+                </div>
+            </div>
+            <div class="statusbar-right">
+                <div class="status-item">
+                    <span>Ln 24, Col 18</span>
+                </div>
+                <div class="status-item">
+                    <span>Spaces: 2</span>
+                </div>
+                <div class="status-item">
+                    <span>UTF-8</span>
+                </div>
+                <div class="status-item">
+                    <span>LF</span>
+                </div>
+                <div class="status-item">
+                    <span>JavaScript</span>
+                </div>
+                <div class="status-item">
+                    <i class="codicon codicon-feedback"></i>
+                </div>
+                <div class="status-item clickable status-toggle" id="autoCloseToggle" onclick="toggleAutoClose()" title="Chat: auto-close on blur">
+                    <span class="toggle-label" id="autoCloseLabel">Pin Chat</span>
+                    <div class="switch" id="autoCloseSwitch">
+                        <div class="switch-knob"></div>
+                    </div>
+                </div>
+                <div class="status-item">
+                    <i class="codicon codicon-bell"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隐藏元素 -->
+    <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+    <input type="file" id="fileViewerInput" accept=".txt,.js,.css,.html,.java,.py,.json,.xml,.md,.yml,.yaml,.sh,.bat,.sql,.ts,.tsx,.jsx,.vue,.go,.rs,.c,.cpp,.h,.hpp" style="display: none;" onchange="handleFileOpen(event)" multiple>
+    <ul id="usersList" style="display: none;"></ul>
+    <span id="userDisplay" style="display: none;"></span>
+
+    <!-- 表情面板 -->
+    <div id="emojiPanel" class="emoji-panel" style="display: none;">
+        <div class="emoji-panel-header">
+            <span>Emoji</span>
+            <button class="emoji-close" onclick="toggleEmojiPanel()"><i class="codicon codicon-close"></i></button>
+        </div>
+        <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+
+    <!-- 历史记录加载 -->
+    <div id="loadHistoryContainer" style="display: none;"></div>
+    <span id="historyInfo" style="display: none;"></span>
+
+    <script src="/app.js"></script>
+</body>
+</html>

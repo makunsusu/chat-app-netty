@@ -1,0 +1,31 @@
+# Build
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Claude Code
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database (runtime generated)
+*.mv.db
+*.lock.db
+*.trace.db
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.local
